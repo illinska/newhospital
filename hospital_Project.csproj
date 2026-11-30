@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- У веб-проєкті підключається Microsoft.Extensions.Logging, де теж є ILogger і LogLevel.
+         Вимикаємо його, щоб не плутати зі своїм логером (Logging.cs) -->
+    <Using Remove="Microsoft.Extensions.Logging" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Тести бачать internal-класи проєкту (усі класи тут без public) -->
+    <InternalsVisibleTo Include="hospital_Project.Tests" />
+
+    <!-- Папка з тестами - окремий проєкт, її код не має потрапляти в основну збірку -->
+    <Compile Remove="hospital_Project.Tests/**" />
+    <None Remove="hospital_Project.Tests/**" />
+    <EmbeddedResource Remove="hospital_Project.Tests/**" />
+    <Content Remove="hospital_Project.Tests/**" />
+  </ItemGroup>
+</Project>

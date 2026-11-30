@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Лікарня</title>
+  <style>
+    :root {
+      --bg: #f3f6f8; --card: #ffffff; --text: #17212b; --muted: #64707d; --line: #e3e8ec;
+      --accent: #0f8b8d; --accent-dark: #0b6f71; --accent-soft: #e2f4f4;
+      --ok: #1a7f37; --ok-soft: #e6f4ea; --warn: #a35a06; --warn-soft: #fdf0dc;
+      --bad: #c0362c; --bad-soft: #fcebe9; --info: #2b6cb0; --info-soft: #e7f0fa;
+      --p1: #c0362c; --p2: #d97706; --p3: #b7950b; --p4: #2f855a; --p5: #2b6cb0;
+      --shadow: 0 1px 2px rgba(16,24,40,.06), 0 4px 14px rgba(16,24,40,.05);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0f1620; --card: #17212c; --text: #e8eef4; --muted: #93a1b0; --line: #263341;
+        --accent: #2bb3b5; --accent-dark: #4cc9cb; --accent-soft: #123538;
+        --ok: #5fd08a; --ok-soft: #12301e; --warn: #f0b35a; --warn-soft: #3a2a10;
+        --bad: #ff8a80; --bad-soft: #3b1a18; --info: #7db3ee; --info-soft: #14283d;
+        --shadow: 0 1px 2px rgba(0,0,0,.4);
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0f1620; --card: #17212c; --text: #e8eef4; --muted: #93a1b0; --line: #263341;
+      --accent: #2bb3b5; --accent-dark: #4cc9cb; --accent-soft: #123538;
+      --ok: #5fd08a; --ok-soft: #12301e; --warn: #f0b35a; --warn-soft: #3a2a10;
+      --bad: #ff8a80; --bad-soft: #3b1a18; --info: #7db3ee; --info-soft: #14283d;
+      --shadow: 0 1px 2px rgba(0,0,0,.4);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; font-family: system-ui, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.4; }
+    button, input, select { font: inherit; color: inherit; }
+
+    /* ---------- Шапка ---------- */
+    .top { background: linear-gradient(135deg, var(--accent-dark), var(--accent)); color: #fff; }
+    .top-inner { max-width: 1280px; margin: 0 auto; padding: 16px 20px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+    .logo { width: 40px; height: 40px; border-radius: 10px; background: rgba(255,255,255,.18); display: grid; place-items: center; flex: none; }
+    .logo i { position: relative; width: 20px; height: 20px; display: block; }
+    .logo i::before, .logo i::after { content: ""; position: absolute; background: #fff; border-radius: 2px; }
+    .logo i::before { left: 8px; top: 0; width: 4px; height: 20px; }
+    .logo i::after { left: 0; top: 8px; width: 20px; height: 4px; }
+    .top h1 { margin: 0; font-size: 21px; line-height: 1.1; }
+    .top p { margin: 2px 0 0; font-size: 13px; opacity: .85; }
+    .top-tools { margin-left: auto; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 13px; }
+    .live { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,.16); padding: 5px 10px; border-radius: 999px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #7CFC9B; }
+    .dot.off { background: #ffb4ab; }
+    .top label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+    .top button { background: rgba(255,255,255,.18); color: #fff; border: 1px solid rgba(255,255,255,.3); padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+    .top button:hover { background: rgba(255,255,255,.28); }
+
+    main { max-width: 1280px; margin: 0 auto; padding: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    main > *, .layout > *, .stack > * { min-width: 0; }
+
+    /* ---------- Картки та статистика ---------- */
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; box-shadow: var(--shadow); }
+    .card h2 { margin: 0 0 14px; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+    .card h2 small { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: auto; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 14px; }
+    .stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; box-shadow: var(--shadow); border-left: 5px solid var(--accent); }
+    .stat b { display: block; font-size: 28px; line-height: 1.1; }
+    .stat span { color: var(--muted); font-size: 13px; }
+    .stat.queue { border-left-color: var(--p2); } .stat.beds { border-left-color: var(--info); }
+    .stat.free { border-left-color: var(--ok); } .stat.done { border-left-color: var(--muted); }
+    .layout { display: grid; grid-template-columns: minmax(290px, 380px) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+    /* ---------- Форма ---------- */
+    form .field { display: grid; gap: 4px; margin-bottom: 12px; }
+    form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    label.l { font-size: 13px; font-weight: 600; color: var(--muted); }
+    input, select { width: 100%; padding: 9px 11px; border-radius: 9px; border: 1px solid var(--line); background: var(--card); }
+    input:focus, select:focus, button:focus-visible { outline: 3px solid var(--accent-soft); border-color: var(--accent); }
+    input.invalid { border-color: var(--bad); }
+    .err { color: var(--bad); font-size: 12px; min-height: 0; }
+    .btn { background: var(--accent); color: #fff; border: none; padding: 10px 16px; border-radius: 10px; cursor: pointer; font-weight: 600; }
+    .btn:hover { background: var(--accent-dark); }
+    .btn:disabled { opacity: .6; cursor: wait; }
+    .btn.full { width: 100%; }
+    .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); font-weight: 500; }
+    .btn.ghost:hover { background: var(--accent-soft); }
+    .btn.danger { background: var(--bad); }
+    .btn.sm { padding: 4px 10px; font-size: 13px; border-radius: 8px; }
+    .btn.sm.out { background: transparent; color: var(--bad); border: 1px solid var(--bad); font-weight: 500; }
+    .btn.sm.out:hover { background: var(--bad-soft); }
+    .hint { border-radius: 10px; padding: 10px 12px; font-size: 13px; margin: 2px 0 14px; background: var(--info-soft); color: var(--info); }
+    .hint.ok { background: var(--ok-soft); color: var(--ok); } .hint.warn { background: var(--warn-soft); color: var(--warn); }
+    .hint.bad { background: var(--bad-soft); color: var(--bad); } .hint b { font-weight: 700; }
+    .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+    /* ---------- Палати ---------- */
+    .wards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 14px; }
+    .ward { min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--card); }
+    .ward.icu { border-top: 4px solid var(--p1); } .ward.gen { border-top: 4px solid var(--accent); }
+    .ward-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .ward-head h3 { margin: 0; font-size: 15px; }
+    .tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); }
+    .icu .tag { background: var(--bad-soft); color: var(--bad); }
+    .bar { height: 6px; border-radius: 99px; background: var(--line); margin: 10px 0 8px; overflow: hidden; }
+    .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .4s; }
+    .bar i.full { background: var(--p1); }
+    .beds { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .bed { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; font-size: 14px; min-height: 44px; }
+    .bed.taken { background: var(--accent-soft); }
+    .bed.empty { border: 1.5px dashed var(--line); color: var(--muted); font-style: italic; }
+    .bed .who { flex: 1; min-width: 0; }
+    .bed .who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bed .who small { color: var(--muted); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .badge { display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 8px; padding: 0 6px; font-size: 12px; font-weight: 700; color: #fff; flex: none; }
+    .p1 { background: var(--p1); } .p2 { background: var(--p2); } .p3 { background: var(--p3); }
+    .p4 { background: var(--p4); } .p5 { background: var(--p5); }
+    .empty { color: var(--muted); font-style: italic; font-size: 14px; padding: 6px 0; }
+
+    /* ---------- Черга й лікарі ---------- */
+    .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 20px; }
+    ul.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    ul.plain li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+    ul.plain .pos { width: 24px; height: 24px; border-radius: 50%; background: var(--warn-soft); color: var(--warn); display: grid; place-items: center; font-weight: 700; font-size: 12px; flex: none; }
+    ul.plain .who { flex: 1; min-width: 0; } ul.plain .who small { display: block; color: var(--muted); }
+    .doc .load { height: 5px; border-radius: 99px; background: var(--line); margin-top: 5px; overflow: hidden; } .doc .load i { display: block; height: 100%; background: var(--info); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { background: var(--line); border-radius: 999px; padding: 3px 10px; font-size: 13px; }
+
+    /* ---------- Картотека ---------- */
+    .tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+    .tools input[type=search] { flex: 1 1 220px; max-width: 340px; }
+    .filters { display: flex; flex-wrap: wrap; gap: 6px; }
+    .filters button { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 13px; }
+    .filters button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+    table { border-collapse: collapse; width: 100%; font-size: 14px; }
+    th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    thead th { background: var(--bg); color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .03em; position: sticky; top: 0; cursor: pointer; user-select: none; }
+    thead th.nosort { cursor: default; }
+    thead th[aria-sort="ascending"]::after { content: " ▲"; } thead th[aria-sort="descending"]::after { content: " ▼"; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--accent-soft); }
+    tr.flash { animation: flash 1.6s ease-out; }
+    @keyframes flash { from { background: var(--warn-soft); } to { background: transparent; } }
+    .st { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .st.ward { background: var(--ok-soft); color: var(--ok); } .st.queue { background: var(--warn-soft); color: var(--warn); }
+    .st.home { background: var(--info-soft); color: var(--info); } .st.done { background: var(--line); color: var(--muted); }
+    .st.new { background: var(--line); color: var(--text); }
+
+    /* ---------- Повідомлення та вікна ---------- */
+    .toasts { position: fixed; right: 16px; bottom: 16px; display: grid; gap: 10px; z-index: 50; max-width: min(420px, calc(100vw - 32px)); }
+    .toast { background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--info); border-radius: 10px; padding: 11px 14px; box-shadow: 0 8px 24px rgba(0,0,0,.18); white-space: pre-line; font-size: 14px; animation: pop .25s ease-out; }
+    .toast.ok { border-left-color: var(--ok); } .toast.warn { border-left-color: var(--p2); } .toast.bad { border-left-color: var(--bad); }
+    @keyframes pop { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+    dialog { border: none; border-radius: 14px; padding: 20px; background: var(--card); color: var(--text); box-shadow: 0 20px 60px rgba(0,0,0,.35); max-width: min(680px, calc(100vw - 32px)); width: 100%; }
+    dialog::backdrop { background: rgba(10,16,24,.55); }
+    dialog h3 { margin: 0 0 10px; }
+    dialog pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 10px; overflow: auto; max-height: 50vh; font-size: 13px; margin: 0 0 14px; }
+    .dlg-btns { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+    .hidden { display: none !important; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <div class="logo"><i></i></div>
+      <div>
+        <h1>Лікарня</h1>
+        <p>Система прийому пацієнтів</p>
+      </div>
+      <div class="top-tools">
+        <span class="live"><span id="dot" class="dot"></span><span id="updated">з'єднання...</span></span>
+        <label><input type="checkbox" id="auto" checked style="width:auto"> Авто-оновлення</label>
+        <button id="themeBtn" type="button" title="Світла / темна тема">Тема</button>
+        <button id="refreshBtn" type="button">Оновити</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="stats" id="stats" aria-label="Підсумок"></section>
+
+    <div class="layout">
+      <div class="stack">
+        <section class="card">
+          <h2>Новий пацієнт</h2>
+          <form id="addForm" novalidate>
+            <div class="field">
+              <label class="l" for="name">Ім'я *</label>
+              <input id="name" type="text" autocomplete="off" placeholder="Наприклад: Олена Коваль">
+              <div class="err" id="nameErr"></div>
+            </div>
+            <div class="two">
+              <div class="field">
+                <label class="l" for="age">Вік</label>
+                <input id="age" type="number" min="0" max="120" placeholder="0–120">
+                <div class="err" id="ageErr"></div>
+              </div>
+              <div class="field">
+                <label class="l" for="gender">Стать</label>
+                <select id="gender">
+                  <option value="">не вказано</option>
+                  <option value="ч">чоловіча</option>
+                  <option value="ж">жіноча</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label class="l" for="phone">Телефон</label>
+              <input id="phone" type="tel" placeholder="+380501112233">
+              <div class="err" id="phoneErr"></div>
+            </div>
+            <div class="field">
+              <label class="l" for="disease">Хвороба *</label>
+              <select id="disease"></select>
+            </div>
+            <div id="hint" class="hint hidden" aria-live="polite"></div>
+            <button id="addBtn" class="btn full" type="submit">Прийняти пацієнта</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>Файли та звіт</h2>
+          <div class="field">
+            <label class="l" for="file">Файл у папці проєкту</label>
+            <input id="file" type="text" value="patients.txt">
+          </div>
+          <div class="btns">
+            <button id="loadBtn" class="btn ghost" type="button">Ввести з файлу</button>
+            <button id="saveBtn" class="btn ghost" type="button">Вивести у файл</button>
+            <button id="demoBtn" class="btn ghost" type="button" title="Завантажує new_patients.txt">Демо-пацієнти</button>
+            <button id="reportBtn" class="btn ghost" type="button">Звіт</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="stack">
+        <section class="card">
+          <h2>Палати <small id="wardsInfo"></small></h2>
+          <div id="wards" class="wards"></div>
+        </section>
+        <div class="cols">
+          <section class="card">
+            <h2>Черга очікування <small id="queueInfo"></small></h2>
+            <ul id="waiting" class="plain"></ul>
+          </section>
+          <section class="card">
+            <h2>Лікарі</h2>
+            <ul id="doctors" class="plain"></ul>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <section class="card">
+      <h2>Картотека: уся інформація про пацієнтів <small id="countInfo"></small></h2>
+      <div class="tools">
+        <input id="search" type="search" placeholder="Пошук: ім'я, хвороба, телефон, лікар">
+        <div class="filters" id="filters"></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr id="thead">
+              <th data-key="name">Ім'я</th><th data-key="age">Вік</th><th data-key="gender">Стать</th>
+              <th data-key="phone">Телефон</th><th data-key="disease">Хвороба</th><th data-key="severity">Пріоритет</th>
+              <th data-key="admittedAt">Дата прийому</th><th data-key="status">Статус</th><th data-key="doctor">Лікар</th>
+              <th class="nosort"></th>
+            </tr>
+          </thead>
+          <tbody id="patients"></tbody>
+        </table>
+      </div>
+      <div id="noPatients" class="empty">Нікого не знайдено.</div>
+      <h2 style="margin-top:18px">Виписано та відправлено додому</h2>
+      <div id="discharged" class="chips"></div>
+    </section>
+  </main>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <dialog id="confirmDlg">
+    <h3>Виписати пацієнта?</h3>
+    <p id="confirmText"></p>
+    <div class="dlg-btns">
+      <button class="btn ghost" id="confirmNo" type="button">Скасувати</button>
+      <button class="btn danger" id="confirmYes" type="button">Виписати</button>
+    </div>
+  </dialog>
+
+  <dialog id="reportDlg">
+    <h3>Звіт лікарні</h3>
+    <pre id="reportText"></pre>
+    <div class="dlg-btns">
+      <button class="btn ghost" id="copyReport" type="button">Копіювати</button>
+      <button class="btn ghost" id="saveReport" type="button">Зберегти у report.txt</button>
+      <button class="btn" id="closeReport" type="button">Закрити</button>
+    </div>
+  </dialog>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    let state = null;                         // останній стан, отриманий від сервера
+    let diseases = [];
+    const view = { search: '', status: 'Усі', sortKey: 'admittedAt', sortDir: 'descending' };
+    let seen = new Map();                     // для підсвічування нових/змінених рядків
+
+    // ---------- Зв'язок із сервером ----------
+    // Універсальний виклик: надсилає запит і повертає розібраний JSON (або текст)
+    async function api(url, method = 'GET', body = null) {
+      const options = { method, headers: {} };
+      if (body !== null) {
+        options.headers['Content-Type'] = 'application/json';
+        options.body = JSON.stringify(body);
+      }
+      const response = await fetch(url, options);
+      const isJson = (response.headers.get('content-type') || '').includes('json');
+      const data = isJson ? await response.json() : await response.text();
+      if (!response.ok) throw new Error((data && data.message) || 'Помилка запиту');
+      return data;
+    }
+
+    // ---------- Дрібні помічники ----------
+    function el(tag, cls, text) {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text !== undefined) e.textContent = text;     // textContent: імена з форми не можуть вставити HTML
+      return e;
+    }
+    function badge(sev) { const b = el('span', 'badge p' + sev, sev); b.title = 'Пріоритет ' + sev; return b; }
+    const genderText = g => g === 'ч' ? 'чоловіча' : g === 'ж' ? 'жіноча' : '—';
+    const isTypeIcu = w => w.type === 'реанімація';
+    const accepts = (w, sev) => isTypeIcu(w) ? sev === 1 : sev <= 2;      // ті самі правила, що в CanAccept
+
+    function toast(text, kind = 'info', ms = 5000) {
+      const t = el('div', 'toast ' + kind, text);
+      $('toasts').append(t);
+      setTimeout(() => t.remove(), ms);
+    }
+
+    // Сервер повертає «У палаті 3» (з номером), а для фільтрів і кольорів потрібне «У палаті»
+    const baseStatus = s => (s || '').startsWith('У палаті') ? 'У палаті' : (s || '');
+    function statusClass(s) {
+      return { 'У палаті': 'ward', 'У черзі': 'queue', 'Додому': 'home', 'Виписано': 'done' }[baseStatus(s)] || 'new';
+    }
+
+    // ---------- Малювання сторінки ----------
+    function renderStats(s) {
+      const beds = s.wards.reduce((n, w) => n + w.capacity, 0);
+      const taken = s.wards.reduce((n, w) => n + w.patients.length, 0);
+      const finished = s.patients.filter(p => baseStatus(p.status) === 'Додому' || baseStatus(p.status) === 'Виписано').length;
+      const items = [
+        ['', s.patients.length, 'пацієнтів у картотеці'],
+        ['beds', `${taken} / ${beds}`, 'ліжок зайнято'],
+        ['free', beds - taken, 'вільних ліжок'],
+        ['queue', s.waiting.length, 'у черзі очікування'],
+        ['done', finished, 'виписано / додому'],
+      ];
+      const box = $('stats');
+      box.replaceChildren();
+      for (const [cls, value, label] of items) {
+        const d = el('div', 'stat ' + cls);
+        d.append(el('b', '', value), el('span', '', label));
+        box.append(d);
+      }
+    }
+
+    function renderWards(s) {
+      const box = $('wards');
+      box.replaceChildren();
+      for (const w of s.wards) {
+        const card = el('div', 'ward ' + (isTypeIcu(w) ? 'icu' : 'gen'));
+        const head = el('div', 'ward-head');
+        head.append(el('h3', '', 'Палата ' + w.number), el('span', 'tag', w.type));
+        const bar = el('div', 'bar');
+        const fill = el('i', w.patients.length >= w.capacity ? 'full' : '');
+        fill.style.width = (100 * w.patients.length / w.capacity) + '%';
+        bar.append(fill);
+        const info = el('small', '', `${w.patients.length} з ${w.capacity} ліжок зайнято`);
+        info.style.color = 'var(--muted)';
+        const beds = el('div', 'beds');
+        for (const p of w.patients) {
+          const bed = el('div', 'bed taken');
+          const who = el('div', 'who');
+          who.append(el('b', '', p.name), el('small', '', p.disease));
+          const btn = el('button', 'btn sm out', 'Виписати');
+          btn.type = 'button';
+          btn.onclick = () => askDischarge(p.name);
+          bed.append(badge(p.severity), who, btn);
+          beds.append(bed);
+        }
+        for (let i = w.patients.length; i < w.capacity; i++) beds.append(el('div', 'bed empty', 'вільне ліжко'));
+        card.append(head, bar, info, beds);
+        box.append(card);
+      }
+      $('wardsInfo').textContent = `палат: ${s.wards.length}`;
+    }
+
+    function renderQueue(s) {
+      const ul = $('waiting');
+      ul.replaceChildren();
+      if (!s.waiting.length) ul.append(el('li', 'empty', 'Черга порожня'));
+      s.waiting.forEach((p, i) => {
+        const li = el('li');
+        const who = el('div', 'who');
+        who.append(el('b', '', p.name), el('small', '', p.disease));
+        li.append(el('span', 'pos', i + 1), who, badge(p.severity));
+        ul.append(li);
+      });
+      $('queueInfo').textContent = s.waiting.length ? 'терміновіші першими' : '';
+    }
+
+    function renderDoctors(s) {
+      const ul = $('doctors');
+      ul.replaceChildren();
+      const max = Math.max(1, ...s.doctors.map(d => d.treated));
+      for (const d of s.doctors) {
+        const li = el('li', 'doc');
+        const who = el('div', 'who');
+        who.append(el('b', '', d.name), el('small', '', `${d.specialty}, прийнято: ${d.treated}`));
+        const load = el('div', 'load');
+        const i = el('i'); i.style.width = (100 * d.treated / max) + '%';
+        load.append(i); who.append(load);
+        li.append(who);
+        ul.append(li);
+      }
+    }
+
+    function renderFilters(s) {
+      const names = ['Усі', 'У палаті', 'У черзі', 'Додому', 'Виписано'];
+      const box = $('filters');
+      box.replaceChildren();
+      for (const n of names) {
+        const count = n === 'Усі' ? s.patients.length : s.patients.filter(p => baseStatus(p.status) === n).length;
+        const b = el('button', view.status === n ? 'on' : '', `${n} (${count})`);
+        b.type = 'button';
+        b.onclick = () => { view.status = n; renderTable(); renderFilters(state); };
+        box.append(b);
+      }
+    }
+
+    function sortValue(p, key) {
+      const v = p[key];
+      return v === null || v === undefined ? '' : v;
+    }
+
+    function renderTable() {
+      const q = view.search.trim().toLowerCase();
+      let rows = state.patients.filter(p =>
+        (view.status === 'Усі' || baseStatus(p.status) === view.status) &&
+        (!q || [p.name, p.disease, p.phone, p.doctor].some(x => (x || '').toLowerCase().includes(q))));
+      const dir = view.sortDir === 'ascending' ? 1 : -1;
+      rows = rows.slice().sort((a, b) => {
+        const x = sortValue(a, view.sortKey), y = sortValue(b, view.sortKey);
+        return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'uk')) * dir;
+      });
+
+      document.querySelectorAll('#thead th[data-key]').forEach(th =>
+        th.setAttribute('aria-sort', th.dataset.key === view.sortKey ? view.sortDir : 'none'));
+
+      const tbody = $('patients');
+      tbody.replaceChildren();
+      const nextSeen = new Map();
+      for (const p of rows) {
+        const sig = p.status + '|' + (p.doctor || '');
+        nextSeen.set(p.name, sig);
+        const tr = el('tr', seen.size && seen.get(p.name) !== sig ? 'flash' : '');
+        const add = (content) => { const td = el('td'); td.append(content); tr.append(td); };
+        add(el('b', '', p.name));
+        add(String(p.age ?? '—'));
+        add(genderText(p.gender));
+        add(p.phone ?? '—');
+        add(p.disease);
+        add(badge(p.severity));
+        add(p.admittedAt);
+        add(el('span', 'st ' + statusClass(p.status), p.status));
+        add(p.doctor ?? '—');
+        if (baseStatus(p.status) === 'У палаті') {
+          const b = el('button', 'btn sm out', 'Виписати'); b.type = 'button';
+          b.onclick = () => askDischarge(p.name);
+          add(b);
+        } else add('');
+        tbody.append(tr);
+      }
+      seen = new Map([...seen, ...nextSeen]);
+      $('noPatients').classList.toggle('hidden', rows.length > 0);
+      $('countInfo').textContent = `показано ${rows.length} з ${state.patients.length}`;
+    }
+
+    function renderDischarged(s) {
+      const box = $('discharged');
+      box.replaceChildren();
+      if (!s.discharged.length) box.append(el('span', 'empty', 'ніхто'));
+      for (const n of s.discharged) box.append(el('span', 'chip', n));
+    }
+
+    function render(s) {
+      state = s;
+      renderStats(s); renderWards(s); renderQueue(s); renderDoctors(s);
+      renderFilters(s); renderTable(); renderDischarged(s);
+      updateHint();
+      $('updated').textContent = 'оновлено ' + new Date().toLocaleTimeString('uk-UA');
+      $('dot').classList.remove('off');
+    }
+
+    // ---------- Підказка перед прийомом (лише орієнтир, остаточне рішення приймає сервер) ----------
+    function currentDisease() { return diseases.find(d => d.name === $('disease').value); }
+
+    function updateHint() {
+      const hint = $('hint');
+      const d = currentDisease();
+      if (!d || !state) { hint.classList.add('hidden'); return; }
+      const name = $('name').value.trim().toLowerCase();
+      const active = state.patients.find(p => p.name.toLowerCase() === name && (baseStatus(p.status) === 'У палаті' || baseStatus(p.status) === 'У черзі'));
+      let kind = 'info', text;
+      if (active) { kind = 'bad'; text = `Пацієнт «${active.name}» уже є в лікарні, повторно прийняти не можна.`; }
+      else if (d.severity >= 3) { kind = 'ok'; text = 'Палата не потрібна: огляд і додому.'; }
+      else {
+        const suitable = state.wards.filter(w => accepts(w, d.severity));
+        const free = suitable.find(w => w.patients.length < w.capacity);
+        if (free) { kind = 'ok'; text = `Є місце: пацієнта буде покладено в палату ${free.number} (${free.type}).`; }
+        else {
+          const victim = suitable.flatMap(w => w.patients).filter(p => p.severity > d.severity)
+            .sort((a, b) => b.severity - a.severity)[0];
+          if (victim) { kind = 'warn'; text = `Місць немає, але є менш терміновий пацієнт (${victim.name}, пріоритет ${victim.severity}): його переведуть у чергу.`; }
+          else { kind = 'warn'; text = 'Місць немає, посунути нікого: пацієнт піде в чергу очікування.'; }
+        }
+      }
+      hint.className = 'hint ' + kind;
+      hint.replaceChildren(el('b', '', 'Прогноз: '), document.createTextNode(`${text} (потрібен ${d.specialty}, пріоритет ${d.severity})`));
+    }
+
+    // ---------- Перевірка форми на боці браузера (сервер усе одно перевіряє ще раз) ----------
+    function validate() {
+      let ok = true;
+      const setErr = (id, field, msg) => { $(id).textContent = msg; $(field).classList.toggle('invalid', !!msg); if (msg) ok = false; };
+      setErr('nameErr', 'name', $('name').value.trim() ? '' : 'Вкажіть ім\'я.');
+      const age = $('age').value.trim();
+      setErr('ageErr', 'age', age === '' || (Number.isInteger(Number(age)) && Number(age) >= 0 && Number(age) <= 120) ? '' : 'Вік від 0 до 120.');
+      const phone = $('phone').value.trim();
+      setErr('phoneErr', 'phone', phone === '' || /^\+?[0-9 ()\-]{5,20}$/.test(phone) ? '' : 'Лише цифри, пробіли, дужки, дефіс (5–20 символів).');
+      return ok;
+    }
+
+    // ---------- Дії користувача ----------
+    async function refresh() {
+      try { render(await api('/api/state')); }
+      catch (e) { $('dot').classList.add('off'); $('updated').textContent = 'немає зв\'язку із сервером'; }
+    }
+
+    async function addPatient(ev) {
+      ev.preventDefault();
+      if (!validate()) return;
+      const btn = $('addBtn');
+      btn.disabled = true;
+      try {
+        const ageText = $('age').value.trim();
+        const result = await api('/api/patients', 'POST', {
+          name: $('name').value,
+          age: ageText === '' ? null : Number(ageText),
+          gender: $('gender').value || null,
+          phone: $('phone').value || null,
+          disease: $('disease').value
+        });
+        toast(result.message, result.status === 'Rejected' ? 'bad' : result.status === 'Waiting' ? 'warn' : 'ok', 7000);
+        if (result.status !== 'Rejected') {
+          $('addForm').reset(); $('disease').value = diseases[0]?.name;
+          $('name').focus();
+        }
+        await refresh();
+      } catch (e) {
+        toast(e.message, 'bad');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function askDischarge(name) {
+      $('confirmText').textContent = `Пацієнта «${name}» буде виписано, а на його місце піде наступний із черги.`;
+      $('confirmYes').onclick = async () => {
+        $('confirmDlg').close();
+        try {
+          const r = await api('/api/discharge', 'POST', { name });
+          toast(r.message, r.success ? 'ok' : 'warn', 7000);
+          await refresh();
+        } catch (e) { toast(e.message, 'bad'); }
+      };
+      $('confirmDlg').showModal();
+    }
+
+    async function loadFile(fileName) {
+      try {
+        const r = await api('/api/load-file', 'POST', { file: fileName });
+        const lines = [`Файл «${r.file}»: нових ${r.added}, відновлено ${r.restored}, уже були ${r.skipped}.`, ...r.messages];
+        if (r.errors.length) lines.push('', 'Пропущено:', ...r.errors);
+        toast(lines.join('\n'), r.errors.length ? 'warn' : 'ok', 9000);
+        await refresh();
+      } catch (e) { toast(e.message, 'bad'); }
+    }
+
+    async function saveFile() {
+      try {
+        const r = await api('/api/save-file', 'POST', { file: $('file').value });
+        toast('Пацієнтів збережено: ' + r.path, 'ok');
+      } catch (e) { toast(e.message, 'bad'); }
+    }
+
+    async function showReport() {
+      try {
+        $('reportText').textContent = await api('/api/report');
+        $('reportDlg').showModal();
+      } catch (e) { toast(e.message, 'bad'); }
+    }
+
+    async function saveReport() {
+      try {
+        const r = await api('/api/save-report', 'POST');
+        toast('Звіт збережено: ' + r.path, 'ok');
+      } catch (e) { toast(e.message, 'bad'); }
+    }
+
+    // ---------- Запуск ----------
+    function setTheme(t) { try { localStorage.setItem('theme', t); } catch (e) {} if (t) document.documentElement.dataset.theme = t; }
+
+    async function init() {
+      try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+
+      diseases = await api('/api/diseases');
+      // Хвороби в списку згруповані за пріоритетом
+      for (const sev of [...new Set(diseases.map(d => d.severity))].sort()) {
+        const group = el('optgroup'); group.label = 'Пріоритет ' + sev + (sev === 1 ? ' (найтерміновіше)' : sev === 5 ? ' (найлегше)' : '');
+        for (const d of diseases.filter(x => x.severity === sev)) {
+          const o = el('option', '', `${d.name} (${d.specialty})`); o.value = d.name; group.append(o);
+        }
+        $('disease').append(group);
+      }
+      $('disease').value = diseases[0]?.name;
+
+      $('addForm').addEventListener('submit', addPatient);
+      $('disease').addEventListener('change', updateHint);
+      $('name').addEventListener('input', () => { $('nameErr').textContent = ''; $('name').classList.remove('invalid'); updateHint(); });
+      $('loadBtn').onclick = () => loadFile($('file').value);
+      $('demoBtn').onclick = () => { $('file').value = 'new_patients.txt'; loadFile('new_patients.txt'); };
+      $('saveBtn').onclick = saveFile;
+      $('reportBtn').onclick = showReport;
+      $('saveReport').onclick = saveReport;
+      $('closeReport').onclick = () => $('reportDlg').close();
+      $('copyReport').onclick = async () => {
+        try { await navigator.clipboard.writeText($('reportText').textContent); toast('Звіт скопійовано', 'ok', 2500); }
+        catch (e) { toast('Не вдалося скопіювати', 'warn', 2500); }
+      };
+      $('confirmNo').onclick = () => $('confirmDlg').close();
+      $('refreshBtn').onclick = refresh;
+      $('themeBtn').onclick = () => {
+        const dark = document.documentElement.dataset.theme === 'dark' ||
+          (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+        setTheme(dark ? 'light' : 'dark');
+      };
+      $('search').addEventListener('input', e => { view.search = e.target.value; renderTable(); });
+      document.querySelectorAll('#thead th[data-key]').forEach(th => th.addEventListener('click', () => {
+        const key = th.dataset.key;
+        view.sortDir = view.sortKey === key && view.sortDir === 'ascending' ? 'descending' : 'ascending';
+        view.sortKey = key; renderTable();
+      }));
+
+      await refresh();
+      setInterval(() => { if ($('auto').checked && !document.hidden) refresh(); }, 5000);
+    }
+
+    init().catch(e => { $('dot').classList.add('off'); $('updated').textContent = 'немає зв\'язку із сервером'; toast('Не вдалося зв\'язатися із сервером: ' + e.message, 'bad', 10000); });
+  </script>
+</body>
+</html>
